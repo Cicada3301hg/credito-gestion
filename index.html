@@ -666,6 +666,33 @@
 .dz-track.listo .dz-txt { opacity: 0; }
 .dz-track.listo .dz-fill { background: linear-gradient(90deg, rgba(31,110,82,.2), rgba(52,199,89,.45)); }
 .dz-cancelar { border: none; background: none; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: var(--ink-soft); padding: 14px 20px 8px; }
+  .toast { display: none !important; }
+#btnFactura, #btnAbonar { position: relative; overflow: visible; }
+#btnFactura > svg { position: relative; z-index: 2; transition: opacity .2s, transform .2s; }
+.av-giro { position: absolute; inset: -7px; opacity: 0; pointer-events: none; transition: opacity .25s; animation: avGira 1s cubic-bezier(.55,.15,.45,.85) infinite; }
+.av-cometa { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(192,57,43,0) 0deg, rgba(192,57,43,.15) 120deg, rgba(192,57,43,.9) 330deg, #E8604F 358deg, rgba(192,57,43,0) 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); filter: drop-shadow(0 0 4px rgba(232,96,79,.6)); }
+.av-cabeza { position: absolute; top: -1px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #FF7A66; box-shadow: 0 0 8px 2px rgba(255,110,90,.8); }
+@keyframes avGira { to { transform: rotate(360deg); } }
+#btnFactura.av-cargando .av-giro { opacity: 1; }
+#btnFactura.av-cargando > svg { transform: scale(.92); }
+.av-ok { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--green-deep); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.3,1.4); pointer-events: none; }
+.av-ok polyline { stroke-dasharray: 24; stroke-dashoffset: 24; }
+#btnFactura.av-listo > svg { opacity: 0; transform: scale(.6); }
+#btnFactura.av-listo .av-ok { opacity: 1; transform: scale(1); }
+#btnFactura.av-listo .av-ok polyline { animation: avTrazo .35s .1s ease forwards; }
+#btnFactura.av-listo { box-shadow: -4px -4px 10px var(--shadow-light), 4px 4px 10px var(--shadow-dark), inset 0 0 0 2px rgba(31,110,82,.75); }
+@keyframes avTrazo { to { stroke-dashoffset: 0; } }
+.amount-field, .lookup-field { position: relative; }
+.av-led { position: absolute; width: 9px; height: 9px; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.av-led-boton { top: 4px; right: 4px; }
+.av-led-campo { top: 50%; right: 14px; transform: translateY(-50%); }
+.av-led.verde { opacity: 1; background: #34C759; box-shadow: 0 0 8px 2px rgba(52,199,89,.75); }
+.av-led.roja { opacity: 1; background: #E5484D; box-shadow: 0 0 8px 2px rgba(229,72,77,.8); animation: avLate .25s ease-in-out 4; }
+.av-led.parpadea { animation: avLate .5s ease-in-out infinite; }
+@keyframes avLate { 50% { opacity: .35; } }
+@keyframes avSacude { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.av-sacude { animation: avSacude .42s ease; }
+.av-error { box-shadow: inset 0 0 0 2px rgba(192,57,43,.8) !important; }
   </style>
 </head>
 <body>
@@ -1168,6 +1195,63 @@ ov.onclick = function(e) { if (e.target === ov) terminar(false); };
 document.getElementById('dzCancelar').onclick = function() { terminar(false); };
 });
 }
+    // ===== Avisos en el propio elemento (sin barra flotante) =====
+const avPdf = document.getElementById('btnFactura');
+const avAbonar = document.getElementById('btnAbonar');
+const avCampo = document.querySelector('.amount-field');
+const avBuscar = document.querySelector('.lookup-field');
+let avUltimo = null;
+avPdf.insertAdjacentHTML('beforeend', '<span class="av-giro"><span class="av-cometa"></span><span class="av-cabeza"></span></span><span class="av-ok"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg></span>');
+avAbonar.insertAdjacentHTML('beforeend', '<span class="av-led av-led-boton"></span>');
+avCampo.insertAdjacentHTML('beforeend', '<span class="av-led av-led-campo"></span>');
+avBuscar.insertAdjacentHTML('beforeend', '<span class="av-led av-led-campo"></span>');
+document.addEventListener('pointerdown', function(e) {
+const t = e.target.closest('button, .amount-field, .lookup-field');
+if (t && !t.closest('.dz-ov')) avUltimo = t;
+}, true);
+new MutationObserver(function() {
+if (avPdf.disabled) { avPdf.classList.remove('av-listo'); avPdf.classList.add('av-cargando'); }
+else avPdf.classList.remove('av-cargando');
+}).observe(avPdf, { attributes: true, attributeFilter: ['disabled'] });
+function avLuz(el, clase, ms) {
+const l = el.querySelector('.av-led');
+if (!l) return;
+l.classList.remove('roja', 'verde', 'parpadea');
+void l.offsetWidth;
+if (clase) clase.split(' ').forEach(function(c) { l.classList.add(c); });
+clearTimeout(l._t);
+if (ms) l._t = setTimeout(function() { l.classList.remove('roja', 'verde', 'parpadea'); }, ms);
+}
+function avError(el) {
+if (!el) return;
+el.classList.remove('av-sacude'); void el.offsetWidth; el.classList.add('av-sacude');
+if (el.querySelector('.av-led')) avLuz(el, 'roja', 1600);
+else { el.classList.add('av-error'); setTimeout(function() { el.classList.remove('av-error'); }, 1600); }
+if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+}
+showToast = function(message, isError) {
+const m = (message || '').toString();
+if (isError) {
+if (/nombre|cliente/i.test(m)) avError(avBuscar);
+else if (/monto/i.test(m)) avError(avCampo);
+else avError(avUltimo && avUltimo === avAbonar ? avCampo : avUltimo);
+return;
+}
+if (m.indexOf('Factura generada') === 0) {
+avPdf.classList.add('av-listo');
+if (navigator.vibrate) navigator.vibrate(20);
+setTimeout(function() { avPdf.classList.remove('av-listo'); }, 1600);
+} else if (m.indexOf('Abono') === 0) {
+avLuz(avAbonar, 'verde', 1800);
+}
+};
+const avLlamarOriginal = llamarAPI;
+llamarAPI = async function(action, payload) {
+if (action === 'abonar') avLuz(avAbonar, 'verde parpadea');
+const r = await avLlamarOriginal(action, payload);
+if (action === 'abonar' && !(r && r.success)) avLuz(avAbonar, '');
+return r;
+};
   </script>
 
 </body>
