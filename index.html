@@ -634,6 +634,13 @@
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
     }
+  .products-list { margin-bottom: 0; }
+.cuadre { padding: 14px 96px 210px 4px; }
+.cuadre-fila { display: none; justify-content: space-between; align-items: baseline; font-size: 13.5px; color: var(--ink-soft); padding: 3px 0; }
+.cuadre.activo .cuadre-fila { display: flex; }
+.cuadre-monto { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; color: var(--green-deep); }
+.cuadre-total { color: var(--ink); font-weight: 600; }
+.cuadre-total .cuadre-monto { color: var(--brick); }
   </style>
 </head>
 <body>
@@ -672,14 +679,14 @@
 
       <div class="figures-columnas">
         <div class="columna">
-          <div class="columna-label">Saldo Abonado</div>
+          <div class="columna-label">Abonado</div>
           <div class="columna-valor abonado" id="totalAbonos">₡0</div>
         </div>
 
         <div class="columna-divider"></div>
 
         <div class="columna">
-          <div class="columna-label">Saldo Pendiente</div>
+          <div class="columna-label">Debe</div>
           <div class="columna-valor saldo" id="totalDeuda">₡0</div>
         </div>
       </div>
@@ -695,6 +702,7 @@
       <button class="btn-pagar-todo" id="btnPagarTodo" onclick="pagarTodo()">Pagar todo</button>
     </div>
     <ul class="products-list" id="productosList"></ul>
+    <div class="cuadre" id="cuadre"><div class="cuadre-fila"><span>Abono a cuenta</span><span class="cuadre-monto" id="cuadreAbono"></span></div><div class="cuadre-fila cuadre-total"><span>Total a pagar</span><span class="cuadre-monto" id="cuadreTotal"></span></div></div>
   </div>
 
   <div class="action-bar">
@@ -1090,6 +1098,24 @@
     document.getElementById('fechaConsultaLabel').innerText = new Date().toLocaleDateString('es-CR', { day: 'numeric', month: 'short', year: 'numeric' });
 
     precargarClientes();
+    function actualizarCuadre() {
+const cuadre = document.getElementById('cuadre');
+const filas = document.querySelectorAll('#productosList .ledger-item:not(.disolviendo) .ledger-item-amount');
+let suma = 0;
+filas.forEach(function(f) { suma += Number(f.innerText.replace(/[^0-9]/g, '')) || 0; });
+const debe = Number(document.getElementById('totalDeuda').innerText.replace(/[^0-9]/g, '')) || 0;
+const abono = suma - debe;
+if (filas.length > 0 && abono > 0) {
+document.getElementById('cuadreAbono').innerText = '−₡' + abono.toLocaleString('es-CR');
+document.getElementById('cuadreTotal').innerText = '₡' + debe.toLocaleString('es-CR');
+cuadre.classList.add('activo');
+} else {
+cuadre.classList.remove('activo');
+}
+}
+const vigiaCuadre = new MutationObserver(actualizarCuadre);
+vigiaCuadre.observe(document.getElementById('productosList'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+vigiaCuadre.observe(document.getElementById('totalDeuda'), { childList: true, characterData: true, subtree: true });
   </script>
 
 </body>
