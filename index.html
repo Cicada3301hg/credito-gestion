@@ -640,6 +640,17 @@
 .t-val.abonado { color: var(--green-deep); }
 .t-val.saldo { color: var(--brick); }
 .t-op { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px; box-shadow: inset -1px -1px 3px var(--shadow-light), inset 1px 1px 3px var(--shadow-dark); }
+  .action-bar { background: linear-gradient(to bottom, rgba(238,240,243,0), rgba(238,240,243,0.92) 34%, var(--bg) 60%); padding: 26px 18px calc(16px + env(safe-area-inset-bottom)); }
+.action-inner { gap: 14px; align-items: center; }
+.amount-field { min-width: 0; justify-content: center; height: 50px; border-radius: 25px; background: var(--bg); box-shadow: inset -3px -3px 7px var(--shadow-light), inset 3px 3px 7px var(--shadow-dark), inset 0 0 0 2px rgba(31,110,82,.45); }
+.amount-field .currency { margin-right: 6px; }
+.amount-field input { flex: 0 1 150px; min-width: 0; text-align: center; padding: 0; font-size: 17px; font-weight: 600; }
+.amount-field input::placeholder { font-size: 15px; font-weight: 400; }
+.amount-field input::-webkit-inner-spin-button, .amount-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.btn-icon-accion, .btn-pdf-factura, .btn-pdf-factura.visible { width: 54px; height: 54px; margin-left: 0; opacity: 1; border-radius: 50%; background: var(--card); box-shadow: -4px -4px 10px var(--shadow-light), 4px 4px 10px var(--shadow-dark); }
+.btn-icon-accion { color: var(--green-deep); box-shadow: -4px -4px 10px var(--shadow-light), 4px 4px 10px var(--shadow-dark), inset 0 0 0 2px rgba(31,110,82,.45); }
+.btn-pdf-factura { color: var(--brick); }
+.btn-icon-accion:active, .btn-pdf-factura:active { transform: scale(0.93); box-shadow: inset -2px -2px 6px var(--shadow-light), inset 2px 2px 6px var(--shadow-dark); }
   </style>
 </head>
 <body>
@@ -699,27 +710,9 @@
 
   <div class="action-bar">
     <div class="action-inner">
-      <div class="amount-field">
-        <span class="currency">₡</span>
-        <input type="number" id="abonoInput" placeholder="Abona aquí" min="0">
-      </div>
-
-      <button class="btn-icon-accion" id="btnAbonar" aria-label="Abonar" onclick="abonar()">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"></circle>
-          <polyline points="12 8 16 12 12 16"></polyline>
-          <line x1="8" y1="12" x2="16" y2="12"></line>
-        </svg>
-      </button>
-
-      <button class="btn-pdf-factura" id="btnFactura" aria-label="Generar factura" onclick="generarFactura()">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-          <line x1="12" y1="18" x2="12" y2="12"></line>
-          <polyline points="9 15 12 18 15 15"></polyline>
-        </svg>
-      </button>
+      <button class="btn-pdf-factura" id="btnFactura" aria-label="Generar factura" onclick="generarFactura()"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2V19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5"/><text x="12" y="17.2" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6.2" font-weight="800" fill="currentColor" stroke="none">PDF</text></svg></button>
+<div class="amount-field"><span class="currency">₡</span><input type="number" id="abonoInput" placeholder="Abona aquí" min="0" inputmode="numeric"></div>
+<button class="btn-icon-accion" id="btnAbonar" aria-label="Abonar" onclick="abonar()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg></button> 
     </div>
   </div>
 
