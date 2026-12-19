@@ -693,6 +693,25 @@
 @keyframes avSacude { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 .av-sacude { animation: avSacude .42s ease; }
 .av-error { box-shadow: inset 0 0 0 2px rgba(192,57,43,.8) !important; }
+  body { background: linear-gradient(180deg, #F4F6F9 0%, #ECEFF3 45%, #E3E7EC 100%) fixed; }
+.lookup-field, .ledger-card { background: linear-gradient(145deg, #F7F9FB, #E3E6EA); box-shadow: -9px -9px 20px #FFFFFF, 9px 9px 22px #C3C8CF, inset 0 1px 0 rgba(255,255,255,.9); }
+.ledger-card { margin-bottom: 16px; }
+.icon-btn, .btn-pagado, .btn-pdf-factura, .btn-pdf-factura.visible { background: linear-gradient(145deg, #FAFBFD, #DFE3E8); box-shadow: -5px -5px 12px #FFFFFF, 5px 5px 12px #C3C8CF, inset 0 1px 0 #fff; }
+.btn-icon-accion { background: linear-gradient(145deg, #FAFBFD, #DFE3E8); box-shadow: -5px -5px 12px #FFFFFF, 5px 5px 12px #C3C8CF, inset 0 0 0 2px rgba(31,110,82,.45); }
+.btn-icon-accion:active, .btn-pdf-factura:active, .btn-pdf-factura.visible:active { transform: scale(0.93); box-shadow: inset -2px -2px 6px var(--shadow-light), inset 2px 2px 6px var(--shadow-dark); }
+.amount-field { background: linear-gradient(145deg, #E2E5E9, #F5F7F9); box-shadow: inset 5px 5px 10px #C6CBD2, inset -5px -5px 10px #FFFFFF, inset 0 0 0 2px rgba(31,110,82,.45); }
+.progress-track { background: linear-gradient(145deg, #E1E4E8, #F4F6F8); box-shadow: inset 3px 3px 6px #C6CBD2, inset -3px -3px 6px #fff; }
+.t-op { background: linear-gradient(145deg, #E1E4E8, #F3F5F8); box-shadow: inset 3px 3px 6px #C6CBD2, inset -3px -3px 6px #FFFFFF; }
+.action-bar { background: linear-gradient(to bottom, rgba(227,231,236,0), rgba(227,231,236,.94) 34%, #E3E7EC 60%); }
+.products-header { justify-content: center; margin: 0; }
+.products-title { margin: 0; line-height: 1; display: flex; align-items: center; gap: 12px; width: 100%; }
+.products-title::before, .products-title::after { content: ""; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #CDD2D8, #F2F4F7); box-shadow: inset 0 1px 2px rgba(0,0,0,.12), 0 1px 0 #fff; }
+.pt-cant { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--brick); margin-right: -6px; }
+.products-list { margin-bottom: 0; padding: 16px 2px 0; }
+.ledger-item { margin: 0 0 8px; padding: 13px 12px; border-bottom: none; border-top: 1px solid #C5CAD1; border-radius: 18px; background: linear-gradient(145deg, #F7F9FB, #E3E6EA); box-shadow: -6px -6px 14px #FFFFFF, 6px 6px 15px #C3C8CF, inset 0 1px 0 #fff; }
+.btn-pagar-todo { width: fit-content; height: 46px; margin: 12px auto 210px; padding: 0 30px; border-radius: 23px; font-size: 14.5px; color: #fff; background: linear-gradient(150deg, #D9533F, #A93226); box-shadow: -4px -4px 10px #FFFFFF, 0 8px 18px rgba(169,50,38,.35), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn-pagar-todo b { font-family: 'IBM Plex Mono', monospace; font-weight: 600; margin-left: 8px; }
+.btn-pagar-todo:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
@@ -744,10 +763,10 @@
     </div>
 
     <div class="products-header">
-      <div class="products-title">Productos pendientes</div>
-      <button class="btn-pagar-todo" id="btnPagarTodo" onclick="pagarTodo()">Pagar todo</button>
-    </div>
-    <ul class="products-list" id="productosList"></ul>
+<div class="products-title"><span class="pt-cant" id="ptCant"></span> Productos pendientes</div>
+</div>
+<ul class="products-list" id="productosList"></ul>
+<button class="btn-pagar-todo" id="btnPagarTodo" onclick="pagarTodo()">Pagar todo <b id="ptTotal"></b></button>
   </div>
 
   <div class="action-bar">
@@ -1252,6 +1271,15 @@ const r = await avLlamarOriginal(action, payload);
 if (action === 'abonar' && !(r && r.success)) avLuz(avAbonar, '');
 return r;
 };
+    // ===== Cantidad de productos y total en "Pagar todo" =====
+function ptActualizar() {
+const n = document.querySelectorAll('#productosList .ledger-item:not(.disolviendo)').length;
+document.getElementById('ptCant').textContent = n > 0 ? n : '';
+document.getElementById('ptTotal').textContent = document.getElementById('totalDeuda').innerText;
+}
+const ptVigia = new MutationObserver(ptActualizar);
+ptVigia.observe(document.getElementById('productosList'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+ptVigia.observe(document.getElementById('totalDeuda'), { childList: true, characterData: true, subtree: true });
   </script>
 
 </body>
