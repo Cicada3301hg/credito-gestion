@@ -651,6 +651,21 @@
 .btn-icon-accion { color: var(--green-deep); box-shadow: -4px -4px 10px var(--shadow-light), 4px 4px 10px var(--shadow-dark), inset 0 0 0 2px rgba(31,110,82,.45); }
 .btn-pdf-factura { color: var(--brick); }
 .btn-icon-accion:active, .btn-pdf-factura:active { transform: scale(0.93); box-shadow: inset -2px -2px 6px var(--shadow-light), inset 2px 2px 6px var(--shadow-dark); }
+  .dz-ov { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(43,47,54,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+.dz-ov.show { opacity: 1; pointer-events: auto; }
+.dz-box { width: 100%; max-width: 350px; background: var(--card); border-radius: 28px; padding: 28px 22px 14px; text-align: center; box-shadow: -8px -8px 20px rgba(255,255,255,.6), 10px 14px 32px rgba(43,47,54,.22); transform: scale(.94); transition: transform .28s cubic-bezier(.2,.9,.3,1.2); }
+.dz-ov.show .dz-box { transform: scale(1); }
+.dz-tit { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
+.dz-monto { font-family: 'IBM Plex Mono', monospace; font-size: 40px; font-weight: 600; color: var(--ink); margin: 8px 0 2px; letter-spacing: -1px; }
+.dz-det { font-size: 13.5px; color: var(--ink-soft); margin-bottom: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-track { position: relative; height: 62px; border-radius: 31px; background: var(--bg); overflow: hidden; box-shadow: inset -3px -3px 8px var(--shadow-light), inset 3px 3px 8px var(--shadow-dark), inset 0 0 0 2px rgba(31,110,82,.35); touch-action: none; user-select: none; -webkit-user-select: none; }
+.dz-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 62px; border-radius: 31px; background: linear-gradient(90deg, rgba(31,110,82,.10), rgba(52,199,89,.28)); }
+.dz-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 40px; font-size: 14px; font-weight: 600; letter-spacing: .2px; background: linear-gradient(90deg, var(--green-deep) 0%, var(--green-deep) 40%, #8fd6a6 50%, var(--green-deep) 60%, var(--green-deep) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: dzBrillo 2.4s linear infinite; }
+@keyframes dzBrillo { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.dz-knob { position: absolute; left: 5px; top: 5px; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: radial-gradient(circle at 35% 30%, #2f9a6f, var(--green-deep)); box-shadow: 0 4px 12px rgba(31,110,82,.45), inset 0 1px 1px rgba(255,255,255,.3); }
+.dz-track.listo .dz-txt { opacity: 0; }
+.dz-track.listo .dz-fill { background: linear-gradient(90deg, rgba(31,110,82,.2), rgba(52,199,89,.45)); }
+.dz-cancelar { border: none; background: none; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: var(--ink-soft); padding: 14px 20px 8px; }
   </style>
 </head>
 <body>
@@ -717,6 +732,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <div class="dz-ov" id="deslizar"><div class="dz-box"><div class="dz-tit" id="dzTitulo"></div><div class="dz-monto" id="dzMonto"></div><div class="dz-det" id="dzDetalle"></div><div class="dz-track" id="dzTrack"><div class="dz-fill" id="dzFill"></div><div class="dz-txt" id="dzTexto"></div><div class="dz-knob" id="dzKnob"></div></div><button class="dz-cancelar" id="dzCancelar">Cancelar</button></div></div>
 
   <div class="modal-overlay" id="modalConfirmar">
     <div class="modal-box">
@@ -963,6 +979,8 @@
       if (!clienteActual) { showToast('Primero busca un cliente', true); return; }
       const monto = document.getElementById('abonoInput').value;
       if (!monto || monto <= 0) { showToast('Escribe un monto válido', true); return; }
+      const okAbono = await mostrarDeslizar('Abono', '₡' + Number(monto).toLocaleString('es-CR'), 'a ' + clienteActual, 'Deslice para abonar');
+if (!okAbono) return;
 
       const response = await llamarAPI('abonar', { nombre: clienteActual, monto: monto });
 
@@ -993,6 +1011,9 @@
         return;
       }
 
+      const itemPago = boton.closest('.ledger-item');
+const okPago = await mostrarDeslizar('Marcar pagado', itemPago.querySelector('.ledger-item-amount').innerText, itemPago.querySelector('.ledger-item-name').innerText, 'Deslice para marcar');
+if (!okPago) return;
       boton.disabled = true;
       boton.classList.add('procesando');
       boton.innerText = '...';
@@ -1043,7 +1064,7 @@
 
     async function pagarTodo() {
       if (!clienteActual) { showToast('Primero busca un cliente', true); return; }
-      const confirmado = await mostrarConfirmacion('¿Marcar todos los productos pendientes de ' + clienteActual + ' como pagados?');
+      const confirmado = await mostrarDeslizar('Pagar todo', document.getElementById('totalDeuda').innerText, clienteActual, 'Deslice para pagar todo');
       if (!confirmado) return;
 
       const response = await llamarAPI('pagarTodo', { nombre: clienteActual });
@@ -1091,6 +1112,62 @@ document.getElementById('totalCompras').innerText = '₡' + (abono + debe).toLoc
 const vigiaCompras = new MutationObserver(actualizarCompras);
 vigiaCompras.observe(document.getElementById('totalAbonos'), { childList: true, characterData: true, subtree: true });
 vigiaCompras.observe(document.getElementById('totalDeuda'), { childList: true, characterData: true, subtree: true });
+    const dzAvion = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg>';
+const dzCheck = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg>';
+function mostrarDeslizar(titulo, monto, detalle, texto) {
+return new Promise(function(resolve) {
+const ov = document.getElementById('deslizar');
+const tr = document.getElementById('dzTrack');
+const kn = document.getElementById('dzKnob');
+const fi = document.getElementById('dzFill');
+document.getElementById('dzTitulo').textContent = titulo;
+document.getElementById('dzMonto').textContent = monto;
+document.getElementById('dzDetalle').textContent = detalle;
+document.getElementById('dzTexto').textContent = texto;
+let arrastrando = false, x0 = 0, max = 0, pos = 0, terminado = false;
+tr.classList.remove('listo');
+kn.style.transition = 'none'; fi.style.transition = 'none';
+kn.style.transform = 'translateX(0)'; fi.style.width = '62px';
+kn.innerHTML = dzAvion;
+ov.classList.add('show');
+function terminar(r) {
+if (terminado) return;
+terminado = true;
+ov.classList.remove('show');
+tr.onpointerdown = tr.onpointermove = tr.onpointerup = tr.onpointercancel = null;
+ov.onclick = null;
+document.getElementById('dzCancelar').onclick = null;
+resolve(r);
+}
+tr.onpointerdown = function(e) {
+if (tr.classList.contains('listo')) return;
+arrastrando = true; x0 = e.clientX - pos; max = tr.clientWidth - 62;
+kn.style.transition = 'none'; fi.style.transition = 'none';
+tr.setPointerCapture(e.pointerId);
+};
+tr.onpointermove = function(e) {
+if (!arrastrando) return;
+pos = Math.max(0, Math.min(max, e.clientX - x0));
+kn.style.transform = 'translateX(' + pos + 'px)';
+fi.style.width = (pos + 62) + 'px';
+};
+tr.onpointerup = tr.onpointercancel = function() {
+if (!arrastrando) return;
+arrastrando = false;
+kn.style.transition = 'transform 0.3s ease'; fi.style.transition = 'width 0.3s ease';
+if (pos > max * 0.88) {
+pos = max; kn.style.transform = 'translateX(' + max + 'px)'; fi.style.width = '100%';
+tr.classList.add('listo'); kn.innerHTML = dzCheck;
+if (navigator.vibrate) navigator.vibrate(25);
+setTimeout(function() { terminar(true); }, 600);
+} else {
+pos = 0; kn.style.transform = 'translateX(0)'; fi.style.width = '62px';
+}
+};
+ov.onclick = function(e) { if (e.target === ov) terminar(false); };
+document.getElementById('dzCancelar').onclick = function() { terminar(false); };
+});
+}
   </script>
 
 </body>
